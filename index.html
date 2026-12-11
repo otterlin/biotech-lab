@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>突變、遺傳諮詢與生物科技｜學生互動實驗室 × 排序遊戲 × 填圖錯題診斷</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:rgba(18,26,42,0.95); --text:#f8fafc; --muted:#94a3b8;
+      --blue:#38bdf8; --green:#4ade80; --pink:#f472b6; --teal:#2dd4bf; --amber:#facc15; --red:#ff3b5c;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:radial-gradient(circle at 50% 0%,#172554 0%,#0b1120 68%); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    header { background:rgba(10,15,28,0.96); border-bottom:1px solid rgba(255,255,255,0.12); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:1.15rem; color:#fff; }
+    header p { font-size:0.76rem; color:var(--muted); }
+    .bar { background:rgba(15,23,42,0.94); border-bottom:1px solid rgba(255,255,255,0.1); padding:9px 18px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mode-switch { display:inline-flex; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px; gap:4px; flex-wrap:wrap; }
+    .mode-btn { border:none; background:transparent; color:var(--muted); padding:7px 15px; border-radius:999px; font-size:0.86rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .mode-btn.act-exp { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .mode-btn.act-ord { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .mode-btn.act-lbl { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .student-bar { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px 10px; }
+    .student-bar input { background:transparent; border:none; color:#fff; outline:none; font-size:0.84rem; font-weight:700; }
+    .wrap { max-width:980px; margin:18px auto; padding:0 16px; }
+    .panel { display:none; background:var(--card); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:20px 22px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
+    .panel.active { display:block; }
+    .btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:9px; border:none; font-size:0.84rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn.primary { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+    .btn.green { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .btn.pink { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .btn.teal { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .btn.outline { background:rgba(255,255,255,0.08); color:#f8fafc; border:1px solid rgba(255,255,255,0.18); }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; justify-content:center; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:12px 0; }
+    .trial-box { background:rgba(255,255,255,0.04); border:1px solid rgba(74,222,128,0.35); border-radius:12px; padding:10px; text-align:center; }
+    .trial-box input { width:100%; background:#0b1120; border:1px solid rgba(255,255,255,0.22); border-radius:8px; color:#fff; font-size:1.1rem; font-weight:800; text-align:center; padding:6px; margin-top:6px; }
+    .kpi { background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px; text-align:center; }
+    .kpi .k-v { font-size:1.35rem; font-weight:800; margin-top:3px; color:var(--blue); }
+    .slots-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(10,15,28,0.75); border:1px dashed rgba(244,114,182,0.45); border-radius:12px; padding:12px; margin:10px 0; min-height:78px; }
+    .slot { flex:1 1 115px; min-height:62px; background:rgba(255,255,255,0.04); border:1.5px dashed rgba(148,163,184,0.4); border-radius:10px; padding:6px; text-align:center; cursor:pointer; }
+    .slot.filled { border-style:solid; border-color:var(--pink); background:rgba(236,72,153,0.15); }
+    .slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.2)!important; }
+    .slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.22)!important; }
+    .bank { display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin:10px 0; }
+    .chip { background:#1e293b; border:1.5px solid rgba(56,189,248,0.5); color:#fff; border-radius:9px; padding:7px 12px; font-size:0.84rem; font-weight:700; cursor:pointer; }
+    .chip:hover { border-color:var(--amber); }
+    .feedback { padding:11px 14px; border-radius:11px; margin:10px 0; font-size:0.86rem; line-height:1.5; display:none; }
+    .feedback.show { display:block; }
+    .feedback.ok { background:rgba(34,197,94,0.16); border:1px solid var(--green); color:#dcfce7; }
+    .feedback.err { background:rgba(239,68,68,0.16); border:1px solid var(--red); color:#fee2e2; }
+    .lbl-card { background:rgba(15,23,42,0.85); border:1px solid rgba(45,212,191,0.3); border-radius:14px; padding:12px; }
+    .lbl-slot { background:rgba(15,23,42,0.92); border:1.8px dashed rgba(45,212,191,0.6); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .lbl-slot.sel { border-style:solid; border-color:var(--amber); box-shadow:0 0 10px rgba(250,204,21,0.4); }
+    .lbl-slot.filled { border-style:solid; border-color:var(--teal); background:rgba(13,148,136,0.22); }
+    .lbl-slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.22)!important; }
+    .lbl-slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.24)!important; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,10,22,0.9); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .dash { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:18px; width:min(98vw,1080px); max-height:92vh; overflow-y:auto; padding:18px 20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+    th, td { padding:7px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+    th { background:rgba(30,41,59,0.9); color:#7dd3fc; }
+    @media (max-width:760px) { .grid-5,.grid-4,.grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="labTitle"></h1><p id="labSub"></p></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="openDashBtn" type="button">📊 全班統計與錯題人數看板</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="mode-switch">
+      <button class="mode-btn act-exp" data-mode="exp">📏 實驗五次登錄</button>
+      <button class="mode-btn" data-mode="order">🧠 科學路徑排序遊戲</button>
+      <button class="mode-btn" data-mode="label">🩻 8 格圖解填圖測驗</button>
+    </div>
+    <div class="student-bar">
+      <span>👤</span>
+      <input id="seatInput" style="width:66px;" placeholder="座號" maxlength="10" />
+      <input id="nameInput" style="width:108px;" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- MODE 1: 5-Trial Experiment Logger -->
+    <section class="panel active" id="panel-exp">
+      <h2 id="expTitle" style="color:var(--green);"></h2>
+      <p id="expDesc" style="font-size:0.86rem; color:var(--muted); margin-top:4px;"></p>
+      <div class="grid-5" id="expInputs"></div>
+      <div class="grid-4">
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">五次平均</div><div class="k-v" id="expAvg" style="color:var(--green);">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">標準差 SD</div><div class="k-v" id="expSd">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">第 5 － 第 1 次</div><div class="k-v" id="expDiff">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">趨勢判讀</div><div class="k-v" id="expHint" style="font-size:0.86rem;color:var(--amber);">輸入 5 次計算</div></div>
+      </div>
+      <div class="feedback" id="expMsg"></div>
+      <div class="btn-row">
+        <button class="btn green" id="uploadExpBtn" type="button">☁️ 上傳五次數據至全班看板</button>
+        <button class="btn outline" id="fillSampleBtn" type="button">🧪 填入範例數值</button>
+        <button class="btn outline" id="clearExpBtn" type="button">🧹 清空</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: 4-Stage Ordering Game -->
+    <section class="panel" id="panel-order">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="color:var(--pink);">🧠 科學流程／路徑排序大挑戰（4 關）</h2>
+        <button class="btn outline" id="ordOpenDashBtn" type="button" style="border-color:var(--pink); color:#fbcfe8;">📊 查看全班正確率</button>
+      </div>
+      <div class="grid-4" id="ordTabs"></div>
+      <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.3); border-radius:12px; padding:12px;">
+        <strong id="ordTitle" style="font-size:1rem; color:#fff;"></strong>
+        <p id="ordDesc" style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;"></p>
+        <div id="ordTrap" style="font-size:0.78rem; color:var(--amber); margin-top:4px;"></div>
+      </div>
+      <div class="slots-wrap" id="ordSlots"></div>
+      <div class="bank" id="ordBank"></div>
+      <div class="feedback" id="ordFb"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="ordCheckBtn" type="button">✅ 送出本關排序檢查</button>
+        <button class="btn outline" id="ordClearBtn" type="button">🧹 清空重排</button>
+        <button class="btn green" id="ordNextBtn" type="button" style="display:none;">➡️ 下一關</button>
+        <button class="btn primary" id="ordUploadBtn" type="button" style="display:none;">☁️ 送出 4 關成績至全班看板</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: 8-Blank Labeling Quiz -->
+    <section class="panel" id="panel-label">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 id="lblMainTitle" style="color:var(--teal);"></h2>
+        <button class="btn outline" id="lblOpenDashBtn" type="button" style="border-color:var(--teal); color:#99f6e4;">🚨 查看各題錯題人數統計</button>
+      </div>
+      <div class="lbl-card" style="margin:12px 0; padding:12px; background:linear-gradient(135deg,#0d1b2c,#1c1130); border:1px solid rgba(192,132,252,0.42);">
+        <div style="font-size:0.86rem; font-weight:700; color:#e9d5ff; margin-bottom:8px; text-align:center;">🧪 基因突變 × 重組 DNA 基因轉殖 × 複製羊桃莉 × 遺傳醫學 8 格圖解（請依 ①～⑧ 填圖）</div>
+        <svg viewBox="0 0 880 340" style="width:100%; height:auto; max-height:340px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="880" height="340" rx="14" fill="#080e1e"/>
+
+          <!-- Panel 1 (Top-Left): ① Mutagens & ② Germ-cell Mutation -->
+          <rect x="14" y="14" width="276" height="150" rx="12" fill="#231224" stroke="#fb7185" stroke-width="2"/>
+          <text x="152" y="36" fill="#fda4af" font-size="13" font-weight="bold" text-anchor="middle">☢️ 基因突變與遺傳條件（①・②）</text>
+          <rect x="28" y="48" width="248" height="44" rx="8" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5"/>
+          <text x="152" y="68" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">① UV・X光・輻射・亞硝酸鹽</text>
+          <text x="152" y="85" fill="#fde047" font-size="10.5" text-anchor="middle">大幅提高 DNA 突變機率！</text>
+          <rect x="28" y="102" width="248" height="50" rx="8" fill="#3b0764" stroke="#c084fc" stroke-width="1.5"/>
+          <text x="152" y="122" fill="#e9d5ff" font-size="12" font-weight="bold" text-anchor="middle">② 僅【精／卵】突變可遺傳子代</text>
+          <text x="152" y="142" fill="#cbd5e1" font-size="10.5" text-anchor="middle">體細胞(如皮膚)突變不會遺傳</text>
+
+          <!-- Panel 2 (Bottom-Left): ③ Recombinant DNA & ④ Bacteria Insulin -->
+          <rect x="14" y="176" width="276" height="150" rx="12" fill="#0c2234" stroke="#38bdf8" stroke-width="2"/>
+          <text x="152" y="198" fill="#7dd3fc" font-size="13" font-weight="bold" text-anchor="middle">💉 基因轉殖製胰島素（③・④）</text>
+          <circle cx="82" cy="248" r="28" fill="none" stroke="#38bdf8" stroke-width="5"/>
+          <path d="M98,225 A28,28 0 0,1 108,255" fill="none" stroke="#facc15" stroke-width="6"/>
+          <text x="82" y="294" fill="#fde047" font-size="11.5" font-weight="bold" text-anchor="middle">③ 人類基因＋環DNA</text>
+          <line x1="120" y1="248" x2="156" y2="248" stroke="#4ade80" stroke-width="3"/>
+          <polygon points="162,248 152,242 152,254" fill="#4ade80"/>
+          <rect x="166" y="218" width="110" height="60" rx="20" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+          <text x="221" y="244" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">④ 細菌工廠</text>
+          <text x="221" y="264" fill="#86efac" font-size="11" text-anchor="middle">量產胰島素!</text>
+          <text x="152" y="316" fill="#cbd5e1" font-size="10.5" text-anchor="middle">跨物種表現新性狀・繁殖快成本低</text>
+
+          <!-- Panel 3 (Center): ⑤ & ⑥ Dolly the Cloned Sheep -->
+          <rect x="304" y="14" width="290" height="312" rx="12" fill="#141e36" stroke="#facc15" stroke-width="2"/>
+          <text x="449" y="36" fill="#fde047" font-size="13.5" font-weight="bold" text-anchor="middle">🐑 複製羊桃莉（無性生殖：⑤・⑥）</text>
+          <!-- Sheep A -->
+          <rect x="320" y="52" width="122" height="72" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+          <text x="381" y="74" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">⑤ 白臉母羊 A</text>
+          <text x="381" y="95" fill="#fde047" font-size="11" text-anchor="middle">提供【細胞核】</text>
+          <text x="381" y="114" fill="#93c5fd" font-size="10.5" text-anchor="middle">(含2N遺傳DNA!)</text>
+          <!-- Sheep B -->
+          <rect x="456" y="52" width="122" height="72" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+          <text x="517" y="74" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">⑥ 黑臉母羊 B</text>
+          <text x="517" y="95" fill="#cbd5e1" font-size="11" text-anchor="middle">提供【去核卵】</text>
+          <text x="517" y="114" fill="#94a3b8" font-size="10.5" text-anchor="middle">(僅供細胞質)</text>
+          <!-- Merge Arrow -->
+          <line x1="381" y1="124" x2="449" y2="152" stroke="#60a5fa" stroke-width="2.5"/>
+          <line x1="517" y1="124" x2="449" y2="152" stroke="#94a3b8" stroke-width="2.5"/>
+          <!-- Surrogate C -->
+          <rect x="345" y="154" width="208" height="52" rx="10" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="449" y="176" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">⑥ 植入代理孕母 C 子宮懷胎</text>
+          <text x="449" y="196" fill="#fde047" font-size="11" text-anchor="middle">無精卵受精 → 屬【無性生殖】</text>
+          <!-- Arrow to Dolly -->
+          <line x1="449" y1="206" x2="449" y2="232" stroke="#4ade80" stroke-width="3"/>
+          <polygon points="449,238 442,226 456,226" fill="#4ade80"/>
+          <!-- Dolly Result -->
+          <rect x="320" y="240" width="258" height="72" rx="12" fill="#064e3b" stroke="#4ade80" stroke-width="2.5"/>
+          <text x="449" y="266" fill="#86efac" font-size="14" font-weight="bold" text-anchor="middle">🐑 桃莉誕生：白臉！</text>
+          <text x="449" y="292" fill="#fde047" font-size="12.5" font-weight="bold" text-anchor="middle">遺傳特徵 100% 同【母羊 A】</text>
+
+          <!-- Panel 4 (Right): ⑦ Genetic Counseling & ⑧ DNA Fingerprint -->
+          <rect x="608" y="14" width="258" height="150" rx="12" fill="#171636" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="737" y="38" fill="#5eead4" font-size="13.5" font-weight="bold" text-anchor="middle">🏥 ⑦ 遺傳諮詢與產前檢查</text>
+          <rect x="624" y="52" width="226" height="64" rx="10" fill="#134e4a" stroke="#2dd4bf" stroke-width="1.5"/>
+          <text x="737" y="76" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">婚前健檢・羊膜穿刺</text>
+          <text x="737" y="100" fill="#fde047" font-size="11.5" text-anchor="middle">篩檢染色體異常(如唐氏症)</text>
+          <text x="737" y="142" fill="#cbd5e1" font-size="11" text-anchor="middle">禁止近親通婚→降隱性遺傳病！</text>
+
+          <rect x="608" y="176" width="258" height="150" rx="12" fill="#1d1330" stroke="#c084fc" stroke-width="2"/>
+          <text x="737" y="200" fill="#e9d5ff" font-size="13.5" font-weight="bold" text-anchor="middle">🔎 ⑧ DNA 指紋鑑定</text>
+          <!-- Barcode bands -->
+          <g fill="#38bdf8">
+            <rect x="640" y="216" width="32" height="7"/><rect x="640" y="232" width="32" height="5"/><rect x="640" y="252" width="32" height="8"/>
+            <rect x="720" y="216" width="32" height="7"/><rect x="720" y="242" width="32" height="6"/><rect x="720" y="252" width="32" height="8"/>
+            <rect x="800" y="224" width="32" height="6"/><rect x="800" y="242" width="32" height="6"/><rect x="800" y="264" width="32" height="7"/>
+          </g>
+          <text x="656" y="284" fill="#cbd5e1" font-size="10.5" text-anchor="middle">父</text>
+          <text x="736" y="284" fill="#fde047" font-size="10.5" font-weight="bold" text-anchor="middle">子</text>
+          <text x="816" y="284" fill="#cbd5e1" font-size="10.5" text-anchor="middle">母</text>
+          <text x="737" y="310" fill="#e9d5ff" font-size="11.5" font-weight="bold" text-anchor="middle">除同卵雙胞胎外每人皆不同！</text>
+        </svg>
+      </div>
+      <div class="grid-2">
+        <div class="lbl-card">
+          <strong id="lblLeftTitle" style="color:#99f6e4; display:block; margin-bottom:10px;"></strong>
+          <div id="lblLeftSlots"></div>
+        </div>
+        <div class="lbl-card">
+          <strong id="lblRightTitle" style="color:#7dd3fc; display:block; margin-bottom:10px;"></strong>
+          <div id="lblRightSlots"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#fde047; margin-top:6px;">🏷️ 名詞牌庫（點選標籤即可依序填入選中空格；點已填空格可收回）：</div>
+      <div class="bank" id="lblBank"></div>
+      <div class="feedback" id="lblFb"></div>
+      <div class="btn-row">
+        <button class="btn teal" id="lblCheckBtn" type="button">✅ 送出 8 格填圖批改</button>
+        <button class="btn primary" id="lblUploadBtn" type="button" style="display:none;">☁️ 送出至全班錯題人數統計</button>
+        <button class="btn outline" id="lblClearBtn" type="button">🧹 清空重填</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unified Class Dashboard Modal -->
+  <div class="modal-bg" id="dashModal">
+    <div class="dash">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="font-size:1.15rem;">📊 全班即時統計看板（實驗趨勢 × 路徑正確率 × 填圖錯題人數）</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn outline" id="dashRefreshBtn" type="button">⟳ 同步雲端</button>
+          <button class="btn outline" id="dashDemoBtn" type="button">🧪 預覽 20 人示範數據</button>
+          <button class="btn outline" id="dashCsvBtn" type="button">📥 匯出錯題 CSV</button>
+          <button class="btn outline" id="closeDashBtn" type="button" style="border-color:var(--red); color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start; margin-bottom:12px;" id="dashTabs">
+        <button class="btn primary" data-dt="label" type="button">🩻 填圖各題錯題人數</button>
+        <button class="btn outline" data-dt="order" type="button">🧠 排序測驗正確率</button>
+        <button class="btn outline" data-dt="exp" type="button">📏 實驗五次趨勢</button>
+      </div>
+      <div id="dashContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_CONFIG = {"unit_id": "bio7b-ch2-3-biotech", "grade": "國中自然科學第二冊（七下生物）", "chapter": "第 2 章 遺傳｜2-3～2-4 突變、遺傳諮詢與生物科技", "title": "突變、遺傳諮詢與生物科技", "subtitle": "科技輔助自主學習四學模式公開授課完整套件", "comic_theme": "基因魔法實驗室：突變、複製羊與生物科技", "teacher_placeholder": "____________", "class_placeholder": "七年 ____ 班", "online_urls": {"portal": "https://otterlin.github.io/biotech-lesson-hub/", "lab": "https://otterlin.github.io/biotech-lab/"}, "learning_objectives": ["能說明基因突變的自然與人為誘因（X 光、紫外線、輻射、亞硝酸鹽等化學物質），並區分【體細胞突變（不遺傳給子代）】與【生殖細胞突變（可遺傳給子代）】之差異。", "能說明常見人類遺傳疾病（色盲、血友病、白化症、地中海型貧血、唐氏症）與婚前健康檢查、產前羊膜穿刺遺傳諮詢的重要性。", "能解析現代生物科技兩大經典案例：【基因轉殖技術（大腸桿菌製造人類胰島素、螢光魚、抗蟲作物）】與【生物複製技術（桃莉羊屬無性生殖，遺傳特徵與提供細胞核的母羊相同）】。"], "misconceptions": [{"myth": "所有基因突變對生物都是有害的，且皮膚曬傷造成的突變一定會遺傳給下一代？", "truth": "雙重陷阱！多數突變對生物有害或無影響，但少數有益突變（如抗病、無籽甜果）是演化的重要材料；且只有發生在【生殖細胞（精／卵）】的突變才會遺傳給子代，皮膚等體細胞突變【不會】遺傳！"}, {"myth": "複製羊「桃莉」是從代理孕母 C 的子宮生出來的，所以桃莉長得最像代理孕母 C？", "truth": "經典會考大陷阱！決定遺傳性狀的 DNA 位在【細胞核】內！桃莉羊使用【白臉母羊 A 的乳腺細胞核】，因此桃莉的遺傳特徵 100% 與【供核母羊 A】相同，與提供去核卵的 B 或懷胎的代理孕母 C 無關！"}, {"myth": "複製羊桃莉有用到卵細胞和代理孕母懷胎，所以算是「有性生殖」？", "truth": "錯！複製羊沒有經過精子與卵子結合受精，直接將體細胞核植入去核卵中發育，屬於標準的【無性生殖】！"}], "four_learning_flow": [{"phase": "學生自學", "minutes": 5, "color": "#0284C7", "title": "基因實驗室・桃莉身世定標", "student_action": "閱讀《基因魔法實驗室》四格彩漫，猜想由三隻母羊合作誕生的複製羊桃莉到底長得像誰（供核 A / 供卵 B / 代孕 C）並寫下預測。", "teacher_action": "以「細菌工廠量產救命胰島素」與「三母合作生桃莉羊」懸案導入生物科技主題。"}, {"phase": "組內共學", "minutes": 18, "color": "#16A34A", "title": "基因轉殖細菌產胰島素五時段數據探究", "student_action": "分析重組 DNA 大腸桿菌於 0、2、4、6、8 小時發酵槽內的胰島素累積產量（mg/L），將 5 組數據登錄互動實驗室上傳看板，討論為何用細菌而非從豬牛胰臟萃取。", "teacher_action": "巡視引導理解細菌「繁殖極快、成本低、產出純人類胰島素減少過敏」，連結基因轉殖核心原理。"}, {"phase": "組間互學", "minutes": 12, "color": "#7C3AED", "title": "生技流程排序 × 8 格突變與複製填圖", "student_action": "挑戰 4 關「桃莉羊複製／基因轉殖製胰島素／突變遺傳判斷／生技倫理陷阱排序」與「8 格突變與生物科技填圖」，依錯題人數看板互教破解。", "teacher_action": "大螢幕投影全班排序正確率與「各題錯題人數」，聚焦「桃莉像供核母羊 A」與「生殖細胞突變才遺傳」。"}, {"phase": "教師導學", "minutes": 10, "color": "#D97706", "title": "高錯題收斂・防癌護基因與生技倫理思辨", "student_action": "討論生活中如何減少紫外線與燒烤致突變物暴露，並針對基改食品標示與複製人倫理寫下自己的觀點與學習單自評。", "teacher_action": "針對看板紅字高錯題收斂重點，引導理性看待生物科技的醫療貢獻與生態倫理規範。"}], "observation_dimensions": [{"title": "維度一：自主定標自學", "desc": "學生能運用桃莉羊三隻母羊彩漫情境提出遺傳歸屬假說並設定探究目標。"}, {"title": "維度二：發酵產量數據共學", "desc": "小組合作分析轉基因細菌 5 時段指數成長產量並上傳全班看板論證生技優勢。"}, {"title": "維度三：流程排序與錯題互學", "desc": "能透過排序遊戲與 8 格生技填圖錯題看板，主動破解桃莉屬無性生殖與體細胞突變迷思。"}, {"title": "維度四：健康防護與倫理思辨", "desc": "能提出日常防突變保健行動，並以多元觀點反思基改作物與複製技術倫理。"}], "discussion_prompts": ["學生在解析桃莉羊三隻母羊（供核 A、去核卵 B、代理孕母 C）的角色分工時，最常誤解哪一隻母羊的貢獻？", "「8 格突變、遺傳諮詢與生物科技填圖錯題人數看板」如何幫助教師即時釐清『基因轉殖 vs. 生物複製』的差異？", "在探討基改食品、基因治療與複製動物時，課堂如何引導七年級學生進行有科學證據的倫理思辨？", "如何結合新聞時事（如台灣螢光魚、基因編輯醫療或防曬抗 UV）讓生物科技單元更貼近學生生活？"], "experiment": {"name": "轉基因大腸桿菌表現人類胰島素五時段累積產量（mg/L）", "unit_label": "mg/L", "instruction": "追蹤轉入人類胰島素基因的重組 DNA 大腸桿菌於發酵槽 5 個時段（①0時、②2時、③4時、④6時、⑤8時）之人類胰島素累積濃度（mg/L），上傳互動實驗室觀察基因工程細菌高速倍增的量產曲線！", "sample_values": [2, 14, 48, 96, 150], "trend_hint": "產量由 2 → 150 mg/L 爆發成長，證明細菌快速分裂結合基因轉殖可穩定、低成本量產救命藥物！"}, "ordering_stages": [{"id": "Q1", "shortName": "Q1 桃莉羊無性複製", "title": "關卡 1 / 4｜🐑 複製羊「桃莉」的誕生與性狀歸屬流程（6 步）", "desc": "白臉母羊 A、黑臉母羊 B 與代理孕母 C 攜手創造了世界第一隻複製哺乳動物！請排出 6 步正確流程！", "trapNote": "💡 提示：遺傳物質在「細胞核」內！最後生下的桃莉 100% 長得像提供細胞核的白臉母羊 A！", "answer": ["take_nuc", "empty_egg", "fuse_cell", "embryo", "surrogate", "dolly_a"], "cards": [{"id": "take_nuc", "label": "🧬 取白臉母羊 A 乳腺細胞核", "sub": "含完整 2N 雙套遺傳 DNA"}, {"id": "empty_egg", "label": "🥚 取黑臉母羊 B 卵並去除細胞核", "sub": "保留富含養分的卵細胞質"}, {"id": "fuse_cell", "label": "⚡ 將 A 細胞核植入 B 去核卵中", "sub": "無須精子受精（屬無性生殖！）"}, {"id": "embryo", "label": "🧫 體外培養分裂發育為早期胚胎", "sub": "進行細胞分裂增加細胞數"}, {"id": "surrogate", "label": "🤰 植入代理孕母 C 子宮內懷胎", "sub": "C 僅負責提供胎盤養分與空間"}, {"id": "dolly_a", "label": "🐑 誕生桃莉羊：遺傳特徵全同 A！", "sub": "長出白臉・完全複製母羊 A"}], "explain": "桃莉羊流程：取 A 體細胞核 ＋ B 去核卵 → 融合培養 → C 子宮懷胎 → 誕生與【供核母羊 A】遺傳完全相同的無性複製羊！"}, {"id": "Q2", "shortName": "Q2 基因轉殖製胰島素", "title": "關卡 2 / 4｜💉 基因轉殖技術讓細菌生產人類胰島素（6 步）", "desc": "科學家如何把細菌變成 24 小時不停工的人類胰島素工廠？請排出基因轉殖的 6 步過程！", "trapNote": "", "answer": ["cut_gene", "get_plas", "recomb", "into_bac", "bac_grow", "harvest"], "cards": [{"id": "cut_gene", "label": "✂️ 擷取人類「胰島素基因」片段", "sub": "找出製造胰島素的 DNA 密碼"}, {"id": "get_plas", "label": "💍 取出大腸桿菌體內環狀 DNA", "sub": "作為攜帶目標基因的載體"}, {"id": "recomb", "label": "🔗 將人類基因接上環狀 DNA", "sub": "形成「重組 DNA」分子"}, {"id": "into_bac", "label": "🦠 送回大腸桿菌體內（基因轉殖）", "sub": "讓細菌獲得製造新蛋白藍圖"}, {"id": "bac_grow", "label": "📈 大腸桿菌快速分裂大量繁殖", "sub": "短時間倍增出億萬個小工廠"}, {"id": "harvest", "label": "💉 純化收集大量人類胰島素", "sub": "造福全球糖尿病患者免過敏"}], "explain": "基因轉殖核心：將人類胰島素基因接進細菌環狀 DNA（重組 DNA）→ 送入細菌大量分裂表現 → 低成本量產人類胰島素！"}, {"id": "Q3", "shortName": "Q3 突變與遺傳諮詢", "title": "關卡 3 / 4｜🛡️ 面對基因突變與家族遺傳風險之正確認知（5 步）", "desc": "基因突變怎麼發生？會不會傳給下一代？如何透過現代醫學預防？請排出 5 步邏輯！", "trapNote": "", "answer": ["mutagen", "dna_chg", "cell_diff", "consult", "healthy"], "cards": [{"id": "mutagen", "label": "☢️ 接觸紫外線/X光/亞硝酸鹽", "sub": "物理與化學因子提高突變機率"}, {"id": "dna_chg", "label": "🧬 細胞內 DNA 鹼基序列改變", "sub": "多數有害、極少數有利演化"}, {"id": "cell_diff", "label": "⚖️ 體細胞不遺傳・生殖細胞會遺傳", "sub": "精卵突變才可能影響下一代"}, {"id": "consult", "label": "🏥 婚前健檢與產前羊膜穿刺諮詢", "sub": "高齡產婦可檢視胎兒染色體"}, {"id": "healthy", "label": "🥗 避免近親通婚＋遠離致癌誘變物", "sub": "降低隱性遺傳病發病風險"}], "explain": "生殖細胞突變才可遺傳！避免近親通婚可大幅降低雙方攜帶相同隱性致病基因而發病的機率！"}, {"id": "Q4", "shortName": "Q4 生技與突變陷阱題", "title": "關卡 4 / 4｜⚠️ 會考魔王陷阱題：正確的突變與生技觀念（5 步＋1 干擾卡）", "desc": "請選出 5 條 100% 正確的突變、遺傳諮詢與生物科技敘述，避開 1 張會考最愛騙人的錯誤干擾卡！", "trapNote": "⚠️ 陷阱注意：牌庫中有 1 張把「桃莉羊長相」或「體細胞突變」說錯的干擾卡，千萬別放入！", "answer": ["dolly_asex", "germ_her", "dna_fp", "gmo_crop", "near_kin"], "cards": [{"id": "dolly_asex", "label": "🐑 桃莉羊屬無性生殖・性狀同供核羊", "sub": "DNA 位在細胞核內決定性狀"}, {"id": "germ_her", "label": "🧬 僅生殖細胞突變會遺傳給下一代", "sub": "體細胞突變僅影響個體本身"}, {"id": "dna_fp", "label": "🔎 DNA 指紋可用於親子與刑事鑑定", "sub": "除同卵雙胞胎外每人 DNA 獨一無二"}, {"id": "gmo_crop", "label": "🌽 基因轉殖可育成抗蟲作物與螢光魚", "sub": "跨物種轉入特定功能基因"}, {"id": "near_kin", "label": "🚫 禁止近親通婚可降低隱性遺傳病", "sub": "避免相同隱性致病基因配對成雙"}, {"id": "trap_c", "label": "🚫 桃莉羊長得最像懷胎的代理孕母C", "sub": "高頻錯誤直覺（干擾卡？）"}], "explain": "🔥 會考必殺：代理孕母 C 只提供子宮環境與養分，未提供細胞核 DNA；桃莉羊遺傳特徵 100% 來自供核母羊 A！"}], "labeling_quiz": {"title": "基因突變・基因轉殖・複製羊桃莉與遺傳諮詢 8 格圖解填圖測驗", "left_panel_title": "突變機制與基因轉殖（①～④）", "right_panel_title": "複製羊桃莉與遺傳醫學應用（⑤～⑧）", "class7_prompt": "高齡產婦抽取羊水檢查胎兒染色體（如唐氏症）的技術 ⑦ ➔", "class8_prompt": "比對每人獨一無二 DNA 片段進行親子或刑事鑑定的技術 ⑧ ➔", "items": [{"idx": 0, "num": "①", "id": "mutagen", "label": "誘變因子（UV・X光・亞硝酸鹽）", "short": "①誘變因子", "hint": "大幅提高基因突變機率", "group": "基因突變"}, {"idx": 1, "num": "②", "id": "germ_mut", "label": "生殖細胞突變（可遺傳給子代）", "short": "②生殖突變", "hint": "體細胞不遺傳・精卵才遺傳", "group": "基因突變"}, {"idx": 2, "num": "③", "id": "recomb_dna", "label": "重組 DNA（人類基因＋細菌環DNA）", "short": "③重組DNA", "hint": "基因轉殖跨物種表現新性狀", "group": "基因轉殖"}, {"idx": 3, "num": "④", "id": "bac_ins", "label": "轉基因細菌（量產胰島素）", "short": "④轉基因細菌", "hint": "快速分裂低成本量產藥物", "group": "基因轉殖"}, {"idx": 4, "num": "⑤", "id": "dolly_a", "label": "供核母羊 A（決定桃莉遺傳性狀）", "short": "⑤供核母羊A", "hint": "提供含 2N DNA 的體細胞核", "group": "複製技術"}, {"idx": 5, "num": "⑥", "id": "dolly_bc", "label": "去核卵 B 與代理孕母 C（不決定性狀）", "short": "⑥去核卵與代孕", "hint": "屬無性生殖・僅供細胞質與子宮", "group": "複製技術"}, {"idx": 6, "num": "⑦", "id": "amnio", "label": "遺傳諮詢與羊膜穿刺檢查", "short": "⑦遺傳諮詢", "hint": "檢查胎兒染色體異常與家族史", "group": "遺傳醫學"}, {"idx": 7, "num": "⑧", "id": "dna_id", "label": "DNA 指紋鑑定（親子／刑案）", "short": "⑧DNA指紋", "hint": "除同卵雙胞胎外每人皆不同", "group": "生技應用"}]}, "worksheet_missions": [{"badge": "MISSION 01｜自學定標", "title": "複製羊桃莉身世之謎定標", "comic_dialogue": "「白臉 A 給細胞核、黑臉 B 給無核卵、棕臉 C 當代理孕母——猜猜桃莉生下來是什麼臉？」", "prompt": "1. 預測桃莉羊長得最像【 母羊 A / 母羊 B / 母羊 C 】，原因是控制性狀的遺傳物質位於【 ______ 】內。\n2. 桃莉羊的培育過程沒有精卵受精，因此屬於【 有性 / 無性 】生殖。", "lines": 2, "answer_key": "1. 母羊 A（白臉）、細胞核。　2. 無性。"}, {"badge": "MISSION 02｜共學實測", "title": "轉基因大腸桿菌產量曲線分析", "comic_dialogue": "「把人類胰島素基因裝進細菌裡，8 小時產量就從 2 飆升到 150 mg/L！這叫什麼技術？」", "prompt": "登錄 5 時段胰島素產量並回答：此技術稱為【 ________ 】，選用大腸桿菌當工廠的最大優勢是【 ______________ 】。", "lines": 2, "answer_key": "基因轉殖技術、細菌繁殖極快且可低成本量產純人類胰島素。"}, {"badge": "MISSION 03｜互學破迷思", "title": "突變遺傳與近親通婚偵探", "comic_dialogue": "「夏天不防曬得皮膚癌會遺傳給小孩嗎？為什麼法律禁止近親結婚？」", "prompt": "1. 皮膚體細胞突變【 會 / 不會 】遺傳給下一代；【 ________ 】突變才可能遺傳。\n2. 禁止近親通婚是為了避免雙方攜帶相同的【 顯性 / 隱性 】致病基因配對發病。", "lines": 2, "answer_key": "1. 不會、生殖細胞（精／卵）。　2. 隱性。"}, {"badge": "MISSION 04｜素養遷移", "title": "防突變保健與生技倫理思辨", "comic_dialogue": "「生物科技能救命也能抗蟲增產，但同時也伴隨生態與倫理挑戰！你怎麼看？」", "prompt": "1. 寫出 2 項日常遠離物理／化學誘變因子的具體做法：\n2. 對於「基因改造食物」或「複製動物」，寫下 1 項優點與 1 項需審慎評估的倫理／生態風險：", "lines": 2, "answer_key": "1. 做好防曬避強烈紫外線、少吃燒焦或含亞硝酸鹽加工食品、避免不必要輻射。　2. 優點：抗病增產／醫療救命；風險：可能影響原生生態平衡、基因外流或生命倫理爭議。"}], "slides": [{"title": "七下生物 2-3～2-4｜突變、遺傳諮詢與生物科技", "subtitle": "國中自然第二冊｜科技輔助自主學習四學模式", "bullets": ["單元核心：基因突變與誘因 × 人類遺傳病與諮詢 × 基因轉殖 × 複製羊桃莉", "四學流程：學生自學 → 組內共學 → 組間互學 → 教師導學", "數位工具：胰島素發酵產量看板、4 關生技排序、8 格突變生技填圖統計"], "callout": "🧪 歡迎來到基因魔法實驗室！看懂 DNA 突變與現代生技的神奇力量！"}, {"title": "今日學習目標與自學定標", "subtitle": "從三隻母羊的身世之謎，掌握基因工程與遺傳醫學核心", "bullets": ["分辨自然／人為突變誘因，釐清生殖細胞 vs. 體細胞突變之遺傳差異", "認識常見遺傳疾病、禁止近親通婚原理與產前羊膜穿刺遺傳諮詢", "區分「基因轉殖（跨物種新性狀）」與「生物複製（無性複製原個體）」"], "callout": "📝 請在學習單 MISSION 01 預測桃莉羊到底長得像哪一隻母羊！"}, {"title": "基因突變：DNA 密碼的意外改寫", "subtitle": "自然發生機率極低，但物理與化學誘變物會大幅提高！", "bullets": ["物理誘變因子：X 光、紫外線（UV）、放射性核輻射", "化學誘變因子：亞硝酸鹽（香腸培根防腐）、黃麴毒素（發霉花生）、焦黑燒烤物、香菸焦油", "對生物的影響：多數有害（疾病／癌變）或無影響，極少數有益（例無籽甜橘、演化新性狀！）"], "callout": "⚠️ 必考鐵律：只有【生殖細胞（精／卵）】突變才會遺傳給下一代，體細胞突變不會遺傳！"}, {"title": "人類遺傳疾病與遺傳諮詢守護網", "subtitle": "婚前健檢、禁止近親通婚與產前診斷", "bullets": ["常見遺傳病：紅綠色盲、血友病（性聯隱性）、白化症、地中海型貧血、唐氏症（第 21 號多 1 條）", "為何禁止近親通婚？血緣近者容易攜帶相同的【隱性致病基因】，婚配大幅提高子代成對發病機率！", "遺傳諮詢工具：家族譜系分析、婚前基因篩檢、高齡產婦【羊膜穿刺】檢查胎兒染色體"], "callout": "🏥 提醒：遺傳疾病不會傳染，社會應給予病友同理與尊重！"}, {"title": "生物科技一：基因轉殖技術（跨物種改造）", "subtitle": "把 A 生物的優良基因剪下來，貼進 B 生物體內表現！", "bullets": ["醫療神功：人類胰島素基因 ＋ 大腸桿菌環狀 DNA（重組 DNA）➔ 細菌工廠大量製造人類胰島素！", "農漁應用：將水母螢光基因轉入斑馬魚育成【台灣之光螢光魚】；育成抗蟲玉米、抗旱大豆", "特色：突破物種生殖隔離，賦予生物原本沒有的新性狀"], "callout": "💉 優勢：轉基因細菌繁殖極快、成本低，且產出純人類胰島素不會引起過敏！"}, {"title": "組內共學：轉基因大腸桿菌產量曲線實測", "subtitle": "以 5 時段數據見證重組 DNA 細菌工廠的量產爆發力", "bullets": ["登錄 0、2、4、6、8 小時大腸桿菌發酵槽胰島素累積產量（2→14→48→96→150 mg/L）", "上傳互動實驗室檢視全班數據趨勢，討論為何呈現非線性加速上升", "比較傳統「從數百頭豬胰臟萃取」vs.「細菌基因轉殖發酵」的效率差異"], "callout": "📊 數據洞察：大腸桿菌約 20 分鐘分裂一次，指數成長讓救命藥量產惠及全球！"}, {"title": "生物科技二：複製羊桃莉（無性生殖巔峰）", "subtitle": "會考年年必考三隻母羊分工，記住「細胞核才是老大」！", "bullets": ["白臉母羊 A：提供【乳腺體細胞核】（含完整 2N 遺傳 DNA ➔ 決定桃莉長相！）", "黑臉母羊 B：提供【去除細胞核的卵細胞】（僅供卵細胞質養分）", "代理孕母 C：提供【子宮懷胎】（僅供發育環境與胎盤養分）", "結果：桃莉屬【無性生殖】，遺傳特徵與【供核母羊 A】100% 相同！"], "callout": "🐑 一句話秒殺：「誰出細胞核，複製羊就長得像誰！」"}, {"title": "組間互學一：4 關生技流程與陷阱排序", "subtitle": "把桃莉複製、基因轉殖與突變遺傳步驟一次排對！", "bullets": ["Q1 桃莉羊無性複製 6 步｜Q2 細菌量產胰島素 6 步", "Q3 突變防護與諮詢 5 步｜Q4 桃莉與突變陷阱題（避開像代理孕母 C！）", "大螢幕即時呈現全班答對率與跨組解說"], "callout": "🎮 切換「🧠 科學路徑排序遊戲」，挑戰 4 關滿分！"}, {"title": "組間互學二：8 格突變與生技填圖錯題診斷", "subtitle": "即時統計全班各題錯題人數，攻克生技易混淆考點！", "bullets": ["對照突變誘因、重組 DNA、桃莉三母羊與羊膜穿刺／DNA 指紋 8 格 SVG 完成填答", "看板立即依「錯題人數高→低」顯示紅字高錯題與名單", "由全對組別上台比較「基因轉殖（改基因）」vs.「生物複製（原封不動照抄）」"], "callout": "🩻 切換「🩻 8 格圖解填圖測驗」，挑戰全班零錯題！"}, {"title": "生活中的 DNA 科技：DNA 指紋與鑑識科學", "subtitle": "除了同卵雙胞胎，地球上沒有兩個人的 DNA 完全相同", "bullets": ["原理：取血液、口腔黏膜、毛囊細胞萃取 DNA，以電泳分離出個人專屬條帶圖譜", "應用：失蹤兒童親子鑑定、刑案現場跡證比對、古生物與野生動物保育追蹤", "親子關係判讀：孩子的每一條 DNA 條帶都必來自生父或生母其中一方！"], "callout": "🔎 偵探知識：同卵雙胞胎 DNA 100% 相同，但「指紋紋路」受子宮環境影響仍略有不同喔！"}, {"title": "素養思辨：生物科技的光明與倫理紅線", "subtitle": "科技始終來自人性，更須搭配嚴謹法規與生態評估", "bullets": ["優點：量產醫療藥物、解決糧食危機、保育瀕危物種、精準產前診斷", "風險與倫理：基改作物花粉外流衝擊原生生態、食品過敏標示透明、國際嚴禁「複製人」！", "公民素養：認識食品基改標示、防曬少燒烤守護自身 DNA"], "callout": "⚖️ 思考題：在學習單 MISSION 04 寫下你對基改科技的支持與把關建議！"}, {"title": "課堂總結與課後線上議課", "subtitle": "自主學習四學檢核與反思", "bullets": ["今日完成：轉基因產量曲線登錄、4 關生技排序、8 格生技填圖", "請完成《基因魔法實驗室》學習單 MISSION 04 思辨與自評", "感謝觀課師長指導，敬請掃碼填寫線上議課建議表！"], "callout": "🌟 基因魔法實驗室任務圓滿達陣！"}]};
+    const STORAGE_API = 'srl_gas_api_url_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_EXP = 'srl_loc_exp_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_ORD = 'srl_loc_ord_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_LBL = 'srl_loc_lbl_' + (UNIT_CONFIG.unit_id || 'default');
+
+    let gasApiUrl = '';
+    let cloudData = { experiment:{records:[]}, pathway:{records:[]}, labeling:{records:[]} };
+    let dashTab = 'label';
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shuffle = a => { const x = a.slice(); for (let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+    const getLoc = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+    const saveLoc = (k, rec) => { const l = getLoc(k); l.unshift(rec); localStorage.setItem(k, JSON.stringify(l.slice(0, 100))); };
+
+    // Init Header & Mode Switch
+    document.getElementById('labTitle').textContent = `⚡ ${UNIT_CONFIG.title}｜互動實驗室`;
+    document.getElementById('labSub').textContent = `${UNIT_CONFIG.grade} • ${UNIT_CONFIG.chapter}`;
+    function setMode(m) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.className = 'mode-btn' + (b.dataset.mode === m ? (m==='exp'?' act-exp':(m==='order'?' act-ord':' act-lbl')) : '');
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${m}`));
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // --- MODE 1: Experiment ---
+    const expCfg = UNIT_CONFIG.experiment || { name:'實驗登錄', unit_label:'', instruction:'', sample_values:[10,9,8,7,6], trend_hint:'' };
+    document.getElementById('expTitle').textContent = `📏 ${expCfg.name}`;
+    document.getElementById('expDesc').textContent = expCfg.instruction;
+    document.getElementById('expInputs').innerHTML = [0,1,2,3,4].map(i => `<div class="trial-box"><label style="font-size:0.8rem;color:#bbf7d0;">第 ${i+1} 次 (${esc(expCfg.unit_label)})</label><input type="number" step="any" id="ev-${i}" placeholder="數值" /></div>`).join('');
+    const evInputs = [0,1,2,3,4].map(i => document.getElementById(`ev-${i}`));
+    function recalcExp() {
+      const vs = evInputs.map(el => parseFloat(el.value));
+      if (vs.every(v => !isNaN(v))) {
+        const avg = vs.reduce((a,b)=>a+b,0)/5;
+        const sd = Math.sqrt(vs.reduce((a,v)=>a+Math.pow(v-avg,2),0)/5);
+        const diff = vs[4] - vs[0];
+        document.getElementById('expAvg').textContent = `${avg.toFixed(1)} ${expCfg.unit_label}`;
+        document.getElementById('expSd').textContent = `±${sd.toFixed(1)}`;
+        document.getElementById('expDiff').textContent = `${diff>0?'+':''}${diff.toFixed(1)}`;
+        document.getElementById('expHint').textContent = expCfg.trend_hint || '已計算完成';
+      }
+    }
+    evInputs.forEach(el => el.addEventListener('input', recalcExp));
+    document.getElementById('fillSampleBtn').addEventListener('click', () => { (expCfg.sample_values||[240,225,212,200,190]).forEach((v,i)=>{ evInputs[i].value = v; }); recalcExp(); });
+    document.getElementById('clearExpBtn').addEventListener('click', () => { evInputs.forEach(e=>e.value=''); document.getElementById('expAvg').textContent='--'; });
+    document.getElementById('uploadExpBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const times = evInputs.map(el => parseFloat(el.value));
+      const msg = document.getElementById('expMsg');
+      if (!name || times.some(isNaN)) { msg.className='feedback err show'; msg.textContent='⚠️ 請填妥姓名與全部 5 次數值！'; return; }
+      const avg = Number((times.reduce((a,b)=>a+b,0)/5).toFixed(1)), diff51 = Number((times[4]-times[0]).toFixed(1));
+      const rec = { seat, name, modeLabel: expCfg.name, times, avg, diff51 };
+      saveLoc(LKEY_EXP, rec);
+      if (gasApiUrl) {
+        try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...rec, mode:'experiment' }) }); } catch(_) {}
+      }
+      msg.className='feedback ok show'; msg.textContent=`✅ ${name} 的五次實驗數據（平均 ${avg} ${expCfg.unit_label}）已送出！`;
+    });
+
+    // --- MODE 2: Ordering Game (4 Stages) ---
+    const STAGES = UNIT_CONFIG.ordering_stages || [];
+    let ordIdx = 0, ordBanks = STAGES.map(s => shuffle(s.cards)), ordPlaced = STAGES.map(s => new Array(s.answer.length).fill(null));
+    let ordChecked = STAGES.map(() => false), ordFirst = STAGES.map(() => null), ordStart = Date.now();
+    function renderOrder() {
+      const st = STAGES[ordIdx]; if (!st) return;
+      const cmap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+      document.getElementById('ordTabs').innerHTML = STAGES.map((s,i) => {
+        const icon = ordFirst[i]===true?'✅':(ordFirst[i]===false?'❌':(i===ordIdx?'🔵':'⚪'));
+        return `<button class="btn ${i===ordIdx?'pink':'outline'}" data-os="${i}" type="button" style="justify-content:space-between;"><span>${esc(s.shortName)}</span><span>${icon}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => { ordIdx = Number(b.dataset.os); renderOrder(); }));
+      document.getElementById('ordTitle').textContent = st.title;
+      document.getElementById('ordDesc').textContent = st.desc;
+      document.getElementById('ordTrap').textContent = st.trapNote || '';
+      const pl = ordPlaced[ordIdx], chk = ordChecked[ordIdx];
+      document.getElementById('ordSlots').innerHTML = pl.map((cid, i) => {
+        const c = cid ? cmap[cid] : null;
+        const cls = 'slot' + (c?' filled':'') + (chk?(cid===st.answer[i]?' ok':' err'):'');
+        return `${i>0?'<span style="color:var(--pink);font-weight:900;">➔</span>':''}<div class="${cls}" data-rm="${i}"><div style="font-size:0.7rem;color:var(--muted);">步驟 ${i+1}</div><div style="font-weight:800;font-size:0.84rem;">${c?esc(c.label):'點下方卡片'}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-rm]').forEach(el => el.addEventListener('click', () => { pl[Number(el.dataset.rm)] = null; ordChecked[ordIdx] = false; renderOrder(); }));
+      const used = new Set(pl.filter(Boolean));
+      document.getElementById('ordBank').innerHTML = ordBanks[ordIdx].filter(c => !used.has(c.id)).map(c =>
+        `<button class="chip" data-add="${c.id}" type="button">${esc(c.label)}<div style="font-size:0.7rem;color:var(--muted);">${esc(c.sub||'')}</div></button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">卡片已全部填入空格！</span>';
+      document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+        const ei = pl.indexOf(null); if (ei >= 0) { pl[ei] = b.dataset.add; ordChecked[ordIdx] = false; renderOrder(); }
+      }));
+      const fb = document.getElementById('ordFb');
+      if (chk) {
+        const ok = pl.every((id, i) => id === st.answer[i]);
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        fb.innerHTML = (ok ? '<strong>🎉 本關排序完全正確！</strong> ' : '<strong>❌ 部分順序有誤！</strong> ') + `<br/>💡 解析：${esc(st.explain)}`;
+      } else fb.className = 'feedback';
+      document.getElementById('ordNextBtn').style.display = (chk && ordIdx < STAGES.length - 1) ? 'inline-flex' : 'none';
+      document.getElementById('ordUploadBtn').style.display = ordFirst.every(v => v !== null) ? 'inline-flex' : 'none';
+    }
+    document.getElementById('ordCheckBtn').addEventListener('click', () => {
+      const st = STAGES[ordIdx], pl = ordPlaced[ordIdx];
+      if (pl.some(v => v === null)) { const fb=document.getElementById('ordFb'); fb.className='feedback show err'; fb.textContent='⚠️ 請將全部空格排滿再送出檢查！'; return; }
+      const ok = pl.every((id, i) => id === st.answer[i]);
+      ordChecked[ordIdx] = true;
+      if (ordFirst[ordIdx] === null) ordFirst[ordIdx] = ok;
+      renderOrder();
+    });
+    document.getElementById('ordClearBtn').addEventListener('click', () => { ordPlaced[ordIdx] = new Array(STAGES[ordIdx].answer.length).fill(null); ordChecked[ordIdx] = false; renderOrder(); });
+    document.getElementById('ordNextBtn').addEventListener('click', () => { if (ordIdx < STAGES.length - 1) { ordIdx++; renderOrder(); } });
+    document.getElementById('ordUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('ordFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = ordFirst.map(Boolean), cc = results.filter(Boolean).length, acc = Math.round((cc / STAGES.length) * 100);
+      const mis = STAGES.filter((_,i)=>!results[i]).map(s=>s.shortName).join('、') || '✨ 全對';
+      const rec = { seat, name, results, correctCount: cc, accuracy: acc, durationSec: Math.floor((Date.now()-ordStart)/1000), misconception: mis };
+      saveLoc(LKEY_ORD, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'pathway', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的排序測驗（${cc}/${STAGES.length} 題正確，${acc}%）已送出至全班看板！`;
+    });
+
+    // --- MODE 3: 8-Blank Labeling Quiz (With Wrong-Count Analytics) ---
+    const LCFG = UNIT_CONFIG.labeling_quiz || { title:'8 格填圖測驗', items:[] };
+    const LITEMS = LCFG.items || [];
+    const LMAP = Object.fromEntries(LITEMS.map(it => [it.id, it]));
+    let lblBank = shuffle(LITEMS), lblPlaced = new Array(LITEMS.length).fill(null), lblSel = 0, lblChecked = false, lblFirst = null, lblStart = Date.now();
+    document.getElementById('lblMainTitle').textContent = `🩻 ${LCFG.title}`;
+    document.getElementById('lblLeftTitle').textContent = LCFG.left_panel_title || '區塊一（①～③ ＋ ⑦）';
+    document.getElementById('lblRightTitle').textContent = LCFG.right_panel_title || '區塊二（④～⑥ ＋ ⑧）';
+
+    function renderLabelQuiz() {
+      const makeSlotHtml = idx => {
+        const it = LITEMS[idx]; if (!it) return '';
+        const pid = lblPlaced[idx], pObj = pid ? LMAP[pid] : null;
+        const ok = lblChecked && pid === it.id, err = lblChecked && pid !== it.id;
+        const cls = 'lbl-slot' + (pObj?' filled':'') + (idx===lblSel&&!lblChecked?' sel':'') + (ok?' ok':'') + (err?' err':'');
+        return `<div class="${cls}" data-ls="${idx}"><div><strong style="color:#5eead4;">${esc(it.num)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(it.hint)})</span></div><div style="text-align:right;"><strong style="color:#fff;">${pObj?esc(pObj.label):'點擊填入'}</strong>${err?`<div style="font-size:0.7rem;color:#fde047;">正解：${esc(it.label)}</div>`:''}</div></div>`;
+      };
+      document.getElementById('lblLeftSlots').innerHTML = [0,1,2,6].map(makeSlotHtml).join('');
+      document.getElementById('lblRightSlots').innerHTML = [3,4,5,7].map(makeSlotHtml).join('');
+      document.querySelectorAll('[data-ls]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.ls);
+        if (lblPlaced[i]) { lblPlaced[i] = null; lblSel = i; lblChecked = false; } else { lblSel = i; }
+        renderLabelQuiz();
+      }));
+      const used = new Set(lblPlaced.filter(Boolean));
+      document.getElementById('lblBank').innerHTML = lblBank.filter(it => !used.has(it.id)).map(it =>
+        `<button class="chip" data-lc="${it.id}" type="button">${esc(it.label)}</button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">全部 8 張標籤已填入，請點「✅ 送出 8 格填圖批改」！</span>';
+      document.querySelectorAll('[data-lc]').forEach(b => b.addEventListener('click', () => {
+        const target = (lblSel >= 0 && !lblPlaced[lblSel]) ? lblSel : lblPlaced.indexOf(null);
+        if (target >= 0) { lblPlaced[target] = b.dataset.lc; lblChecked = false; const nx = lblPlaced.indexOf(null); lblSel = nx >= 0 ? nx : -1; renderLabelQuiz(); }
+      }));
+    }
+    document.getElementById('lblCheckBtn').addEventListener('click', () => {
+      const fb = document.getElementById('lblFb');
+      if (lblPlaced.some(v => v === null)) { fb.className='feedback show err'; fb.textContent='⚠️ 請將全部 8 格填完再批改！'; return; }
+      lblChecked = true;
+      const res = LITEMS.map((it, i) => lblPlaced[i] === it.id);
+      if (!lblFirst) lblFirst = res;
+      const cc = res.filter(Boolean).length, wc = res.length - cc;
+      const missed = LITEMS.filter((_,i)=>!res[i]).map(it=>it.short).join('、');
+      fb.className = 'feedback show ' + (wc === 0 ? 'ok' : 'err');
+      fb.innerHTML = wc === 0 ? '<strong>🎉 全部 8 格完全正確（100 分）！</strong> 請點擊送出匯入全班看板！' : `<strong>📋 批改完成：答對 ${cc}/8 格，錯 ${wc} 題（${esc(missed)}）</strong>，紅框處已顯示正確答案！`;
+      document.getElementById('lblUploadBtn').style.display = 'inline-flex';
+      renderLabelQuiz();
+    });
+    document.getElementById('lblClearBtn').addEventListener('click', () => { lblPlaced.fill(null); lblSel=0; lblChecked=false; lblFirst=null; document.getElementById('lblFb').className='feedback'; document.getElementById('lblUploadBtn').style.display='none'; renderLabelQuiz(); });
+    document.getElementById('lblUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('lblFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = lblFirst.slice(0, 8), cc = results.filter(Boolean).length, wc = 8 - cc, score = Number(((cc/8)*100).toFixed(1));
+      const wrongSummary = wc ? '錯：' + LITEMS.filter((_,i)=>!results[i]).map(it=>it.short).join('、') : '✨ 8格全對';
+      const rec = { seat, name, results, correctCount: cc, wrongCount: wc, score, durationSec: Math.floor((Date.now()-lblStart)/1000), wrongSummary };
+      saveLoc(LKEY_LBL, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'labeling', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的填圖成績（答對 ${cc}/8、錯 ${wc} 題）已計入全班錯題人數統計！`;
+    });
+
+    // --- Unified Class Dashboard Modal ---
+    async function syncCloud() {
+      if (!gasApiUrl) { renderDash(); return; }
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const d = await (await fetch(`${gasApiUrl}${sep}type=admin_summary&_t=${Date.now()}`, { redirect:'follow' })).json();
+        if (d.ok) cloudData = d;
+      } catch(_) {}
+      renderDash();
+    }
+    const getList = (key, locKey) => (cloudData[key] && cloudData[key].records && cloudData[key].records.length) ? cloudData[key].records : getLoc(locKey);
+    function renderDash() {
+      document.querySelectorAll('#dashTabs button').forEach(b => b.className = 'btn ' + (b.dataset.dt===dashTab?'primary':'outline'));
+      const box = document.getElementById('dashContent');
+      if (dashTab === 'label') {
+        const list = getList('labeling', LKEY_LBL), n = list.length;
+        const wc = [0,0,0,0,0,0,0,0], wNames = [[],[],[],[],[],[],[],[]];
+        list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok){ wc[i]++; wNames[i].push(r.name); } }));
+        const ranked = LITEMS.map((it,i)=>({ it, w:wc[i], pct:n?Math.round((wc[i]/n)*100):0, names:wNames[i] })).sort((a,b)=>b.w-a.w);
+        box.innerHTML = `<div class="grid-4"><div class="kpi"><div>作答人數</div><div class="k-v" style="color:var(--teal);">${n} 人</div></div><div class="kpi"><div>平均得分</div><div class="k-v" style="color:var(--green);">${n?(list.reduce((a,r)=>a+Number(r.score||0),0)/n).toFixed(1):'--'} 分</div></div><div class="kpi"><div>🚨 錯題最多</div><div class="k-v" style="color:#ff7b93;font-size:1rem;">${ranked[0]&&ranked[0].w>0?`${ranked[0].it.short}(錯${ranked[0].w}人)`:'無錯題'}</div></div><div class="kpi"><div>8 格全對</div><div class="k-v">${list.filter(r=>r.wrongCount===0).length} 人</div></div></div>` +
+          `<div class="grid-2">${ranked.map(x=>`<div style="background:rgba(30,41,59,0.85);border-left:4px solid ${x.pct>=30?'#ff3b5c':(x.pct>=15?'#facc15':'#4ade80')};border-radius:9px;padding:8px 10px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;"><strong>${esc(x.it.short)}</strong><strong>錯 ${x.w} 人 (${x.pct}%)</strong></div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">答錯名單：${x.names.length?esc(x.names.join('、')):'全員答對！'}</div></div>`).join('')}</div>` +
+          (n ? `<table><thead><tr><th>座號</th><th>姓名</th>${LITEMS.map(it=>`<th>${it.num}</th>`).join('')}<th>錯題數</th><th>得分</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).slice(0,8).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:#ff7b93;font-weight:800;">錯${r.wrongCount}題</td><td>${r.score}</td></tr>`).join('')}</tbody></table>` : '');
+      } else if (dashTab === 'order') {
+        const list = getList('pathway', LKEY_ORD), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th>${STAGES.map(s=>`<th>${esc(s.shortName)}</th>`).join('')}<th>正確率</th><th>診斷</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:var(--pink);font-weight:800;">${r.accuracy}%</td><td>${esc(r.misconception)}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無排序測驗紀錄，可點上方「🧪 預覽 20 人示範數據」。</p>';
+      } else {
+        const list = getList('experiment', LKEY_EXP), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th><th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th><th>平均</th><th>第5-第1</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.times||[]).map(t=>`<td>${t}</td>`).join('')}<td style="color:var(--green);font-weight:800;">${r.avg}</td><td>${r.diff51}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無實驗數據。</p>';
+      }
+    }
+
+    function openDash(t) { dashTab = t || dashTab; document.getElementById('dashModal').classList.add('open'); syncCloud(); }
+    document.getElementById('openDashBtn').addEventListener('click', () => openDash());
+    document.getElementById('ordOpenDashBtn').addEventListener('click', () => openDash('order'));
+    document.getElementById('lblOpenDashBtn').addEventListener('click', () => openDash('label'));
+    document.getElementById('closeDashBtn').addEventListener('click', () => document.getElementById('dashModal').classList.remove('open'));
+    document.querySelectorAll('#dashTabs button').forEach(b => b.addEventListener('click', () => { dashTab = b.dataset.dt; renderDash(); }));
+    document.getElementById('dashRefreshBtn').addEventListener('click', syncCloud);
+    document.getElementById('dashDemoBtn').addEventListener('click', () => {
+      const names = ['陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰','許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇'];
+      cloudData.labeling.records = names.map((nm,i)=>{ const r=[i%10!==0,i%7!==1,i%5!==2,i%4!==0,i%3!==1,i%3!==2,i%4!==1,i%4!==1]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, wrongCount:8-cc, score:Number(((cc/8)*100).toFixed(1)) }; });
+      cloudData.pathway.records = names.map((nm,i)=>{ const r=[i%6!==0,i%8!==1,i%4!==2,i%3!==0]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, accuracy:Math.round((cc/4)*100), misconception:cc===4?'✨全對':'部分順序有誤' }; });
+      cloudData.experiment.records = names.map((nm,i)=>{ const sv=expCfg.sample_values||[240,225,212,200,190]; const ts=sv.map(v=>Math.round(v+(i%5)*6)); const avg=Number((ts.reduce((a,b)=>a+b,0)/5).toFixed(1)); return { seat:`${i+1}號`, name:nm, times:ts, avg, diff51:ts[4]-ts[0] }; });
+      renderDash();
+    });
+    document.getElementById('dashCsvBtn').addEventListener('click', () => {
+      const list = getList('labeling', LKEY_LBL); if (!list.length) return;
+      const wc = [0,0,0,0,0,0,0,0]; list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok) wc[i]++; }));
+      const rows = ['題號部位,錯題人數,錯誤率(%)', ...LITEMS.map((it,i)=>`${it.short},${wc[i]},${((wc[i]/list.length)*100).toFixed(1)}%`), '', '座號,姓名,錯題數,得分', ...list.map(r=>`${r.seat},${r.name},${r.wrongCount},${r.score}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'})); a.download = `${UNIT_CONFIG.title}_錯題人數統計.csv`; a.click();
+    });
+
+    // Boot
+    const ps = new URLSearchParams(window.location.search);
+    if (ps.get('api') && ps.get('api').startsWith('https://script.google.com/')) { gasApiUrl = ps.get('api').trim(); localStorage.setItem(STORAGE_API, gasApiUrl); }
+    else gasApiUrl = (localStorage.getItem(STORAGE_API) || '').trim();
+    renderOrder(); renderLabelQuiz();
+    if (['exp','order','label'].includes(ps.get('mode'))) setMode(ps.get('mode'));
+  </script>
+</body>
+</html>
